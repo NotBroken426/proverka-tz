@@ -38,6 +38,8 @@ jobs:
         env:
           PYTHONFORANDROID_PREREQUISITES_INSTALL_INTERACTIVE: '0'
         run: |
+          printf '%s\n' 'charset-normalizer==3.4.4' > "$RUNNER_TEMP/apk-pip-constraints.txt"
+          export PIP_CONSTRAINT="$RUNNER_TEMP/apk-pip-constraints.txt"
           yes | buildozer -v android debug
 
       - name: Upload APK
