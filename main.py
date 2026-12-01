@@ -1,7 +1,7 @@
 from kivy.app import App
 from kivy.core.clipboard import Clipboard
 from kivy.core.window import Window
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, InstructionGroup, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
@@ -24,9 +24,13 @@ TRANSPARENT = (0, 0, 0, 0)
 
 
 def rounded_background(widget, color, radius):
-    with widget.canvas.before:
-        fill = Color(*color)
-        shape = RoundedRectangle(pos=widget.pos, size=widget.size, radius=[dp(radius)])
+    background = InstructionGroup()
+    fill = Color(*color)
+    shape = RoundedRectangle(pos=widget.pos, size=widget.size, radius=[dp(radius)])
+    background.add(fill)
+    background.add(shape)
+    # Draw before Kivy paints the TextInput cursor and sets the text color.
+    widget.canvas.before.insert(0, background)
 
     def update_shape(*_):
         shape.pos = widget.pos
