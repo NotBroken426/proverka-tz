@@ -1,7 +1,7 @@
 from kivy.app import App
 from kivy.core.clipboard import Clipboard
 from kivy.core.window import Window
-from kivy.graphics import Color, InstructionGroup, RoundedRectangle
+from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
@@ -24,13 +24,9 @@ TRANSPARENT = (0, 0, 0, 0)
 
 
 def rounded_background(widget, color, radius):
-    background = InstructionGroup()
-    fill = Color(*color)
-    shape = RoundedRectangle(pos=widget.pos, size=widget.size, radius=[dp(radius)])
-    background.add(fill)
-    background.add(shape)
-    # Draw before Kivy paints the TextInput cursor and sets the text color.
-    widget.canvas.before.insert(0, background)
+    with widget.canvas.before:
+        fill = Color(*color)
+        shape = RoundedRectangle(pos=widget.pos, size=widget.size, radius=[dp(radius)])
 
     def update_shape(*_):
         shape.pos = widget.pos
@@ -72,15 +68,12 @@ def action(text, callback, primary=False):
 
 
 def text_box(height, **options):
-    field = TextInput(
+    return TextInput(
         font_size="16sp", size_hint_y=None, height=dp(height), foreground_color=INK,
-        hint_text_color=MUTED, cursor_color=ACCENT, background_normal="",
-        background_active="", background_disabled_normal="", background_color=TRANSPARENT,
+        hint_text_color=MUTED, cursor_color=ACCENT, background_color=INPUT,
         padding=[dp(14), dp(12)],
         **options,
     )
-    rounded_background(field, INPUT, 12)
-    return field
 
 
 class FormApp(App):
@@ -91,7 +84,6 @@ class FormApp(App):
         Window.softinput_mode = "resize"
 
         scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
-        rounded_background(scroll, BACKGROUND, 0)
         frame = AnchorLayout(
             anchor_x="center", anchor_y="top", size_hint_y=None, padding=dp(16),
         )
@@ -125,7 +117,8 @@ class FormApp(App):
             group.add_widget(caption(title, "14sp", 22, bold=True))
             field = text_box(
                 52, multiline=False, input_filter="int" if numeric else None,
-                input_type="number" if numeric else "text",
+                # Plain key events keep Android's composing text out of the next field.
+                input_type="number" if numeric else "null", keyboard_suggestions=False,
             )
             group.add_widget(field)
             fields.add_widget(group)
